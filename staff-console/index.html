@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Marmarica Operations</title>
+  <link rel="stylesheet" href="/staff-console/styles.css">
+</head>
+<body>
+  <aside>
+    <div class="brand-block">
+      <div class="brand">MARMARICA</div>
+      <div class="sub">Private host operations</div>
+    </div>
+    <nav>
+      <button class="nav active" data-view="new">New arrival <span>+</span></button>
+      <button class="nav" data-view="guests">Guests <span id="guest-count">0</span></button>
+      <button class="nav" data-view="requests">Requests <span id="request-count">0</span></button>
+    </nav>
+    <div class="department-links">
+      <a href="/restaurant">Restaurant console</a>
+      <a href="/beachbar">Beach Bar console</a>
+    </div>
+    <div id="gpt-setup" class="gpt-setup">
+      <strong>Connect GPT</strong>
+      <span id="gpt-status">Not configured</span>
+      <input id="gpt-key" type="password" placeholder="Paste OpenAI API key">
+      <button id="save-gpt">Save key</button>
+      <small id="gpt-message"></small>
+    </div>
+    <div class="live"><i></i> Live operations</div>
+  </aside>
+  <main>
+    <div class="list-toolbar">
+      <div class="hint">Click any card to open the full guest file.</div>
+      <button id="supervise-requests" class="supervise-button">GPT supervise requests</button>
+      <div class="clock" id="clock"></div>
+    </div>
+    <section id="guest-list" class="guest-list"></section>
+    <section id="empty" class="empty">Waiting for the guest app to synchronize.</section>
+  </main>
+  <section id="create-panel" class="create-panel">
+    <div class="detail-head">
+      <div>
+        <div class="panel-copy">Create the file first, then give the guest their 3-number app key.</div>
+      </div>
+    </div>
+    <form id="guest-file-form" class="guest-file-form">
+      <label>Guest name<input name="name" placeholder="Guest name" required></label>
+      <label>Cabana / room<input name="roomNumber" placeholder="Cabana 07"></label>
+      <label>Arrival date<input name="arrivalDate" type="date"></label>
+      <label>Days of stay<select name="days"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5+</option></select></label>
+      <label>Travelling as<select name="partyType"><option>Solo</option><option selected>Couple</option><option>Family</option><option>Friends</option></select></label>
+      <label>Age range<select name="ageRange"><option>18-25</option><option selected>26-35</option><option>36-45</option><option>46-60</option><option>60+</option></select></label>
+      <div class="split">
+        <label>Adults<input name="adults" type="number" min="0" placeholder="2"></label>
+        <label>Children<input name="children" type="number" min="0" placeholder="0"></label>
+      </div>
+      <label>Butler / reception owner<input name="butler" placeholder="Reception"></label>
+      <label>Internal note<textarea name="notes" placeholder="Arrival preferences, reservation notes, special occasion"></textarea></label>
+      <button class="create-button">Create guest key</button>
+      <div id="created-key" class="created-key hidden"></div>
+    </form>
+  </section>
+  <script src="/staff-console/app.js"></script>
+</body>
+</html>

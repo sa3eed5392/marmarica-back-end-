@@ -1,0 +1,8 @@
+﻿node_modules/
+npm-debug.log*
+.DS_Store
+.env
+operations-data/state.json
+operations-data/openai-key.txt
+operations-data/checked-out-guests.json
+

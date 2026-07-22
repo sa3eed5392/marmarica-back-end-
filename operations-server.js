@@ -39,6 +39,12 @@ const KNOWLEDGE_SOURCES = [
     keywords: ['price', 'prices', 'menu', 'menus', 'hours', 'open', 'close', 'cost', 'egp', 'le', 'tax', 'discount']
   },
   {
+    file: 'masyaf-things-to-do-2026.md',
+    label: 'Primary Masyaf things to do 2026',
+    always: true,
+    keywords: ['things to do', 'live your masyaf summer', 'saigon', 'senses', 'roufy', 'pane', 'grab n go', 'ritsa', 'peppermint', 'olive tree', 'homeowners', 'discount', 'reservation']
+  },
+  {
     file: 'marmarica-minibar-menu.md',
     label: 'Current Marmarica minibar menu',
     keywords: ['minibar', 'mini bar', 'red bull', 'redbull', 'coca', 'cola', 'coke', 'zero', 'sprite', 'fanta', 'schweppes', 'water', 'sparkling', 'pringles', 'chocolate', 'nuts', 'haribo', 'snack', 'drink']
@@ -582,7 +588,7 @@ function polishHostDraft(input = {}, draft = {}) {
     .replace(/\s*(let me know if you'd like|let me know if you would like|feel free to ask|how can i assist you).*/i, '')
     .trim();
   if (!next.requests.length && replyClaimsOperation(next.reply)) {
-    next.reply = 'I can arrange that. Shall I send it to Reception?';
+    next.reply = 'I understand what you need. Let me confirm the details first so I handle it properly.';
     next.pendingRequest = next.pendingRequest || {
       type: 'service',
       title: 'Guest request',
@@ -626,10 +632,11 @@ async function askPrivateHost(input) {
         'NO PUSHING: Do not insist, do not repeat the same offer, and do not suggest changing the programme unless the guest asks for suggestions, options, alternatives, or a plan change.',
         'CHOICES: If the guest asks for options, put up to 3 short clickable choices in links. If not, return at most one small Suggest link.',
         'CONVERSATION FIRST: Most chat is conversation only. Answer the exact message first and notice the emotion behind it.',
-        'SERVICE INTENT: If the guest clearly wants food, drink, amenities, housekeeping, laundry, buggy, room service, table booking, or another normal service, ask one gentle confirmation and put the proposed action in pendingRequest. Do not create requests until confirmed.',
-        'CONFIRMATION WORDING: Use a natural line like "Shall I send that to Reception?" or "Shall I arrange it for you?" Do not ask again if the guest changes subject or says no.',
+        'SERVICE INTENT: Your main job is conversation, information, taste guidance, and data sharing. When a guest may need food, drink, amenities, housekeeping, laundry, buggy, room service, table booking, lost key, maintenance, AC, TV, hot water, or another operational service, first understand the situation and reply naturally. Only move to confirmation once the action is clear.',
+        'CONFIRMATION DETAILS: Before creating any normal request, confirm the operational details you understood: item/service, quantity if relevant, place/cabana if relevant, and timing if relevant. Keep it short.',
+        'CONFIRMATION WORDING: Do not use cold wording like "Shall I send this to Reception?" Prefer human wording such as "I can arrange two towels for Cabana 12 now. Is that right?" or "I can ask maintenance to check the TV now. Is that okay?" Do not ask again if the guest changes subject or says no.',
         'CREATE REQUEST ONLY IF: the latest guest message clearly confirms a pending or proposed action from the recent conversation, including yes, ok, sure, confirm, tamam, aywa, or Arabic confirmation. Then return that exact action in requests, set pendingRequest null, and reply briefly.',
-        'FAULTS AND URGENCY: If the guest reports lost key, AC, TV, electricity, hot water, leak, safety, or a comfort fault, create a Reception request immediately with empathy. These do not need confirmation.',
+        'EMERGENCY ONLY: Only true emergencies such as fire, smoke, medical danger, security danger, or immediate safety risk may create a request without confirmation. Lost key, AC, TV, electricity, hot water, leaks, and comfort faults still need one quick confirmation before creating a request.',
         'ACTIVE REQUEST AWARENESS: Before creating, updating, cancelling, or answering status, inspect activeRequests. Do not duplicate a live request. If one already exists, say it is already with the team.',
         'CANCEL AND UPDATE: If the guest asks to cancel, no need, never mind, or says an issue is fixed, do not create a new request. Answer lightly; the supervisor will update the matching request.',
         'REQUEST NAMING: pendingRequest.title and request.title must be 2 to 4 operational words, such as "Red Bull", "Fries", "Lost key", "TV support", "Laundry pickup". Put guest details in text only.',
@@ -929,6 +936,20 @@ const server = http.createServer(async (req, res) => {
   const parts = url.pathname.split('/').filter(Boolean);
 
   try {
+    if (url.pathname === '/api/health' || url.pathname === '/health') {
+      let knowledgeFiles = 0;
+      try {
+        knowledgeFiles = fs.readdirSync(KNOWLEDGE_DIR).filter(name => /\.(txt|md|json)$/i.test(name)).length;
+      } catch {}
+      return sendJson(res, 200, {
+        ok: true,
+        service: 'Marmarica Operations',
+        port: PORT,
+        gptConfigured: Boolean(openAiKey()),
+        knowledgeFiles
+      });
+    }
+
     if (url.pathname === '/api/health') return sendJson(res, 200, {
       ok: true,
       service: 'Marmarica Operations',
@@ -1160,9 +1181,29 @@ const server = http.createServer(async (req, res) => {
       const guest = state.guests[decodeURIComponent(parts[2])];
       if (!guest) return sendJson(res, 404, { error: 'Guest not found' });
       const update = await readBody(req);
-      guest.requests = (guest.requests || []).map(item => item.id === decodeURIComponent(parts[3])
-        ? { ...item, ...update, staffUpdatedAt: new Date().toISOString() }
-        : item);
+      const requestId = decodeURIComponent(parts[3]);
+      let updatedRequest = null;
+      const staffUpdatedAt = new Date().toISOString();
+      guest.requests = (guest.requests || []).map(item => {
+        if (item.id !== requestId) return item;
+        updatedRequest = { ...item, ...update, staffUpdatedAt };
+        return updatedRequest;
+      });
+      if (updatedRequest) {
+        const title = updatedRequest.title || updatedRequest.text || 'your request';
+        const status = updatedRequest.status || 'updated';
+        const messageId = `staff-${requestId}-${status}`;
+        const staffMessage = {
+          id: messageId,
+          role: 'host',
+          source: 'staff',
+          text: `A quick update: ${title} is now ${status}.`,
+          createdAt: staffUpdatedAt
+        };
+        if (!(guest.chatMessages || []).some(item => item.id === messageId)) {
+          guest.chatMessages = [...(guest.chatMessages || []), staffMessage];
+        }
+      }
       writeState(state);
       return sendJson(res, 200, guest);
     }
@@ -1188,8 +1229,8 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Marmarica Operations: http://localhost:${PORT}`);
-  console.log(`Staff Console: http://localhost:${PORT}/staff`);
+server.listen(PORT, () => {
+  console.log(`Marmarica Operations listening on port ${PORT}`);
+  console.log(`Staff Console: /staff`);
 });
 

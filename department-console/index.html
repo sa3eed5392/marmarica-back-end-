@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Marmarica Department Console</title>
+  <link rel="stylesheet" href="/department-console/styles.css">
+</head>
+<body>
+  <aside>
+    <div>
+      <div class="brand">MARMARICA</div>
+      <div id="department-name" class="sub">Department console</div>
+    </div>
+    <nav>
+      <button class="nav active" data-view="guests">Guest cards</button>
+      <button class="nav" data-view="requests">Requests <span id="request-count">0</span></button>
+    </nav>
+    <div class="links">
+      <a href="/staff">Staff console</a>
+      <a href="/restaurant">Restaurant</a>
+      <a href="/beachbar">Beach Bar</a>
+    </div>
+    <div class="live"><i></i> Live guest data</div>
+  </aside>
+  <main>
+    <section class="toolbar">
+      <div class="hint" id="hint">Diet, taste, coffee, sugar and dining moments only.</div>
+      <div class="clock" id="clock"></div>
+    </section>
+    <section id="cards" class="cards"></section>
+    <section id="empty" class="empty hidden">No matching guests or requests yet.</section>
+  </main>
+  <script src="/department-console/app.js"></script>
+</body>
+</html>

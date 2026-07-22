@@ -1,0 +1,1 @@
+﻿{"name":"marmarica-operations","version":"1.0.0","private":true,"main":"operations-server.js","scripts":{"start":"node operations-server.js"},"engines":{"node":">=20"}}
